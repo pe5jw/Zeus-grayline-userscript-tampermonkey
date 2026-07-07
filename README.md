@@ -1,74 +1,71 @@
-# Zeus Grayline / Sunmap Userscript
+# Zeus MIDI Userscript
 
-Tampermonkey userscript met een drijvend, schaalbaar venster met de live dag/nacht-kaart  
-voor [OpenHPSDR Zeus SDR](https://github.com/brianbruff/openhpsdr-zeus).  
-Volledig berekend in canvas — **geen externe server of afbeeldingsbron nodig**.
+Tampermonkey userscript voor MIDI-bediening van [OpenHPSDR Zeus SDR](https://github.com/brianbruff/openhpsdr-zeus).  
+Werkt als sideload — **geen aanpassing van Zeus vereist**.
 
 ## Installatie
 
 1. Installeer [Tampermonkey](https://www.tampermonkey.net/) in Chrome of Edge
-2. Klik op **Raw** bij `zeus-sunmap-v2.3.1.user.js` op GitHub
+2. Klik op **Raw** bij `zeus-midi-v0.5.2.user.js` op GitHub
 3. Tampermonkey vraagt automatisch om te installeren
-4. Open Zeus — het Grayline-venster verschijnt links bovenin
+4. Open Zeus op `http://localhost:6060` of `https://192.168.x.x:6443`
+5. Het MIDI-paneel verschijnt rechts bovenin
 
 ## Functies
 
-- **Live dag/nacht-kaart** — berekend op basis van actuele zonspositie
-- **Grayline** — dunne gouden lijn op de terminator (HF-propagatie indicator)
-- **Landkaart** — Natural Earth 50m polygonen, vereenvoudigd met Douglas-Peucker
-- **Civil twilight** — zachte schaduwovergang rondom de terminator
-- **Zon-icoon** — toont de sub-solar positie
-- **UTC-klok** — tikt elke seconde mee
-- **Auto-refresh** — kaart ververst elke minuut
-- **Zeus achtergrond** — optioneel als spectrum/waterfall achtergrond instellen
-
-## Controls
-
-| Knop/control | Functie |
+| Functie | Details |
 |---|---|
-| ↻ | Handmatig verversen |
-| ☾ slider | Schaduw-intensiteit nacht (0 = geen, 220 = donker) |
-| ☀ Aan/Uit | Zon-icoon tonen/verbergen |
-| 🕖 Aan/Uit | UTC-tijdstempel tonen/verbergen |
-| BG: uit/aan | Gebruik als Zeus spectrum-achtergrond |
-| Klik op kaart | Handmatig verversen |
-| Sleep header | Venster verplaatsen |
-| Resize-grip | Venster groter/kleiner maken |
+| VFO tunen | Encoder — volgt Zeus TuningStepWidget automatisch |
+| PTT / MOX | Momentary of toggle, met correcte mic-audio |
+| TUN | Momentary, toggle of pulse (voor automatische tuner) |
+| Band up/down | Springt naar volgende/vorige amateurband |
+| Mode cycle | LSB/USB/CWL/CWU/AM/FM/SAM/DSB/DIGL/DIGU |
+| Drive | TX drive percentage |
+| AF Gain | RX volume |
+| Preamp | Aan/uit toggle |
+| Attenuator | Step-attenuator |
+| AGC | AGC top instelling |
+| Zoom | Waterfall zoom |
+| Audio routing | Input/output device selector |
 
-## Spectrum achtergrond
+## MIDI-configuratie
 
-Klik **BG: uit → BG: aan**:
-1. Rendert de kaart als 800×400 PNG
-2. Uploadt naar Zeus via `PUT /api/display-settings/image`
-3. Zet Zeus naar image-modus (stretch)
-4. Herlaadt de pagina eenmalig zodat Zeus de nieuwe modus oppikt
-5. Daarna automatisch bijgewerkt elke minuut zonder reload
+- Klik **Learn** en beweeg een knop/encoder op je controller
+- Klik **✎** bij een mapping om zones, modus en versterking aan te passen
+- Klik op het MIDI-signaal (↺) om alleen het signaal te herleren
+- **Detecteer center**: automatische center-detectie voor encoder-dialecten (64, 65, etc.)
 
-## Technische details
+## Encoder-acceleratie
 
-**Zonspositie:** vereenvoudigd VSOP87, nauwkeurig tot ±0.5° (ruim voldoende voor HF-propagatie).
+Sneller draaien = grotere stap:
 
-**Landdata:** Natural Earth 1:50m (public domain) via world-atlas@2 (ISC, Mike Bostock),  
-vereenvoudigd met Douglas-Peucker (ε = 0.3°, ±30 km). 703 polygonen, delta-encoded, ~32 KB.
+| Snelheid | Vermenigvuldiger |
+|---|---|
+| < 30 ms tussen ticks | ×10 |
+| < 80 ms | ×4 |
+| < 150 ms | ×2 |
+| Langzaam | ×1 |
 
-**Grayline definitie:** `|cos(zenithhoek)| < 0.018` ≈ band van 100 km rondom de terminator.
+Schakelbaar per mapping via het ✎-menu.
+
+## PTT / Mic-audio
+
+De PTT-knop werkt via Zeus' eigen Mox-knop in de DOM (niet via directe REST-call).  
+Dit is vereist omdat Zeus' mic-uplink stream client-side gegated is op de interne store.  
+Een directe REST-call naar `/api/tx/mox` keyt de zender maar start de audio niet.
 
 ## Zeus compatibiliteit
 
-Werkt op alle Zeus-versies. Vereist `/api/display-settings/image` voor de BG-functie  
-(beschikbaar vanaf Zeus 0.5.x).
-
-## Z-index
-
-Het Grayline-venster heeft z-index **999998**, het MIDI-paneel **999990**.  
-Grayline staat altijd boven het MIDI-paneel.
+| Zeus versie | Status |
+|---|---|
+| 0.5.x / 0.6.x / 0.7.x (brianbruff) | ✅ Volledig compatibel |
+| 0.8.x (KB2UKA fork) | ✅ Compatibel |
 
 ## Versie
 
-**v2.3.1**
+**v0.5.2** — Zie de changelog bovenin het scriptbestand voor de volledige versiehistorie.
 
 ## Licentie
 
-Eigen code: vrij te gebruiken en te distribueren.  
-Landdata: Natural Earth — **Public Domain**.  
-world-atlas@2: ISC (Mike Bostock) — zie [ATTRIBUTIONS](../grayline-plugin/ATTRIBUTIONS.md).
+Vrij te gebruiken en te distribueren. Eigen ontwikkeling, geen externe libraries.  
+Gebruikt alleen browser-standaard APIs: Web MIDI API, Web Audio API, fetch.
